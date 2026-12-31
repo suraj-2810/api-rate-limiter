@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>API Rate Limiter · Rate limit console</title>
+    <style>
+      :root {
+        --ink: #162522;
+        --paper: #f5f5ef;
+        --line: #c9cec6;
+        --green: #c1fa66;
+        --orange: #ff895e;
+        --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px Arial,
+          Helvetica,
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1040px;
+        margin: auto;
+        padding: 0 32px;
+      }
+      header,
+      footer,
+      .row,
+      nav,
+      .legend,
+      .actions,
+      .brand,
+      .tabs,
+      .stat,
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      header,
+      .row,
+      footer,
+      .controls {
+        justify-content: space-between;
+      }
+      header {
+        height: 82px;
+      }
+      .brand {
+        font-size: 26px;
+        font-weight: 750;
+        letter-spacing: -1.4px;
+        gap: 10px;
+      }
+      .mark {
+        display: flex;
+        gap: 3px;
+        transform: skew(-18deg);
+        align-items: end;
+        margin-left: 4px;
+      }
+      .mark i {
+        width: 7px;
+        background: var(--ink);
+        height: 24px;
+      }
+      .mark i:first-child {
+        height: 12px;
+      }
+      .mark i:nth-child(2) {
+        height: 18px;
+      }
+      a,
+      button {
+        color: inherit;
+      }
+      a {
+        font-weight: 600;
+        font-size: 14px;
+        text-underline-offset: 4px;
+      }
+      h1 {
+        margin: 30px 0 24px;
+        font-size: clamp(38px, 5vw, 56px);
+        letter-spacing: -0.055em;
+        line-height: 1.08;
+      }
+      h2 {
+        font-size: 23px;
+        margin: 0;
+        letter-spacing: -0.8px;
+      }
+      button {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        font:
+          600 15px Arial,
+          sans-serif;
+        padding: 0;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #2374de;
+        outline-offset: 4px;
+      }
+      .tabs {
+        gap: 26px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tabs button {
+        padding: 12px 0 14px;
+        border-bottom: 3px solid transparent;
+        color: #566660;
+      }
+      .tabs button[aria-pressed="true"] {
+        color: var(--ink);
+        border-color: var(--ink);
+      }
+      .tabs button:hover {
+        color: #0a6c4a;
+      }
+      .desc {
+        min-height: 42px;
+        font-size: 15px;
+        line-height: 1.45;
+        margin: 14px 0 0;
+        color: #465951;
+      }
+      .instrument {
+        background: #142c29;
+        color: #fcfff7;
+        padding: 26px 30px 22px;
+        border-radius: 16px;
+      }
+      small,
+      .label,
+      th,
+      footer,
+      .legend,
+      code,
+      .ticker,
+      td {
+        font: 13px var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .label,
+      th,
+      .legend,
+      footer {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+      }
+      .label,
+      .legend,
+      .ticker {
+        color: #b7cbc3;
+      }
+      .legend {
+        gap: 18px;
+      }
+      .legend span:before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        background: var(--green);
+        margin-right: 7px;
+      }
+      .legend span + span:before {
+        background: var(--orange);
+      }
+      #track {
+        display: grid;
+        grid-template-columns: repeat(20, 1fr);
+        gap: 5px;
+        margin: 21px 0 9px;
+      }
+      #track i {
+        height: 76px;
+        border-radius: 3px;
+        background: repeating-linear-gradient(
+          -50deg,
+          #24413d 0 5px,
+          #2e4b46 5px 7px
+        );
+        transition: background-color 0.12s;
+      }
+      #track i.pass {
+        background: var(--green);
+      }
+      #track i.block {
+        background: var(--orange);
+      }
+      #track i.error {
+        background: #eee;
+      }
+      .ticks {
+        display: grid;
+        grid-template-columns: repeat(20, 1fr);
+        gap: 5px;
+        text-align: center;
+        color: #91aba2;
+        font: 11px var(--mono);
+      }
+      .ticks span:nth-child(2) {
+        grid-column: 5;
+      }
+      .ticks span:nth-child(3) {
+        grid-column: 10;
+      }
+      .ticks span:nth-child(4) {
+        grid-column: 15;
+      }
+      .ticks span:nth-child(5) {
+        grid-column: 20;
+      }
+      .stat {
+        align-items: baseline;
+        gap: 36px;
+        margin-top: 20px;
+      }
+      .stat div {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+      strong {
+        font-size: 36px;
+        letter-spacing: -1.6px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+      #ok {
+        color: var(--green);
+      }
+      #denied {
+        color: var(--orange);
+      }
+      .ticker {
+        margin-left: auto;
+      }
+      .controls {
+        padding: 20px 0 28px;
+      }
+      code b {
+        color: #096742;
+      }
+      .actions {
+        gap: 9px;
+      }
+      .actions button {
+        border: 1px solid var(--ink);
+        padding: 14px 20px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      .actions button:last-child {
+        background: var(--ink);
+        color: white;
+      }
+      .actions button:hover:enabled {
+        background: #c1fa66;
+        color: #162522;
+      }
+      .actions span {
+        padding-left: 12px;
+      }
+      .history {
+        border-top: 1px solid var(--line);
+        padding-top: 25px;
+      }
+      #clear {
+        font-size: 14px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        margin: 14px 0;
+      }
+      th,
+      td {
+        padding: 12px 2px;
+        border-bottom: 1px solid #d9ddd6;
+      }
+      th {
+        color: #50615b;
+      }
+      th:last-child,
+      td:last-child {
+        text-align: right;
+      }
+      td.pass {
+        color: #076341;
+      }
+      td.block {
+        color: #af3510;
+      }
+      td.error {
+        color: #854918;
+      }
+      #empty {
+        text-align: center;
+        font:
+          15px Arial,
+          sans-serif;
+        padding: 25px;
+        color: #52635d;
+      }
+      footer {
+        padding-top: 16px;
+        padding-bottom: 36px;
+        color: #53665e;
+        font-size: 11px;
+        line-height: 1.6;
+      }
+      @media (max-width: 740px) {
+        header,
+        main,
+        footer {
+          padding-inline: 18px;
+        }
+        header {
+          height: 66px;
+        }
+        h1 {
+          margin: 20px 0;
+        }
+        .instrument {
+          padding: 20px 16px;
+        }
+        .legend,
+        .label,
+        th {
+          font-size: 10px;
+        }
+        .legend {
+          gap: 10px;
+        }
+        .tabs {
+          justify-content: space-between;
+          gap: 5px;
+        }
+        .tabs button {
+          font-size: 14px;
+        }
+        .desc {
+          min-height: 60px;
+          font-size: 14px;
+        }
+        .stat {
+          gap: 16px;
+          flex-wrap: wrap;
+        }
+        .stat div {
+          gap: 6px;
+        }
+        strong {
+          font-size: 28px;
+        }
+        .ticker {
+          width: 100%;
+          margin: 0;
+        }
+        #track,
+        .ticks {
+          gap: 3px;
+        }
+        #track i {
+          height: 64px;
+        }
+        .controls {
+          align-items: start;
+          flex-direction: column;
+        }
+        .actions {
+          width: 100%;
+        }
+        .actions button {
+          flex: 1;
+          padding: 14px 6px;
+          font-size: 14px;
+        }
+        th:nth-child(5),
+        td:nth-child(5) {
+          display: none;
+        }
+        td {
+          font-size: 12px;
+        }
+        footer {
+          flex-wrap: wrap;
+          gap: 4px;
+        }
+        #empty {
+          padding: 18px 2px;
+        }
+      }
+      @media (max-width: 420px) {
+        .legend,
+        .label,
+        th {
+          letter-spacing: 0;
+        }
+        .tabs button {
+          font-size: 13px;
+        }
+        td {
+          font-size: 11px;
+        }
+        .legend {
+          gap: 7px;
+        }
+        .row {
+          gap: 6px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span
+        >API Rate Limiter
+      </div>
+      <a href="/docs"
+        >API docs
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path
+            d="M1 11L11 1M2 1H11V10"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          /></svg
+      ></a>
+    </header>
+    <main>
+      <h1>Rate limit console</h1>
+      <nav class="tabs" aria-label="Algorithm">
+        <button data-kind="sliding" aria-pressed="true">Sliding window</button>
+        <button data-kind="bucket" aria-pressed="false">Token bucket</button>
+        <button data-kind="fixed" aria-pressed="false">Fixed window</button>
+      </nav>
+      <p class="desc" id="desc"></p>
+      <section class="instrument" aria-label="Response history">
+        <div class="row">
+          <span class="label">Last 20 requests</span>
+          <div class="legend"><span>Allowed</span><span>Blocked</span></div>
+        </div>
+        <div id="track" aria-hidden="true"></div>
+        <div class="ticks" aria-hidden="true">
+          <span>01</span><span>05</span><span>10</span><span>15</span
+          ><span>20</span>
+        </div>
+        <div class="stat" aria-live="polite">
+          <div>
+            <strong id="ok">0</strong><span class="label">Allowed</span>
+          </div>
+          <div>
+            <strong id="denied">0</strong><span class="label">Blocked</span>
+          </div>
+          <span class="ticker" id="status">Ready for traffic</span>
+        </div>
+      </section>
+      <div class="controls">
+        <code><b>POST</b> <span id="path"></span></code>
+        <div class="actions">
+          <button id="single">Send one</button
+          ><button id="burst">
+            Send burst × 10<span aria-hidden="true"
+              ><svg
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M1 11L11 1M2 1H11V10"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                /></svg
+            ></span>
+          </button>
+        </div>
+      </div>
+      <section class="history">
+        <div class="row">
+          <h2>Request log</h2>
+          <button id="clear" disabled>Clear log</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Status</th>
+              <th>Remaining</th>
+              <th>Retry in</th>
+              <th>Latency</th>
+            </tr>
+          </thead>
+          <tbody id="log"></tbody>
+        </table>
+      </section>
+    </main>
+    <footer>
+      <span>Log covers this tab only</span
+      ><span>Clearing the log keeps your quota</span>
+    </footer>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const descriptions = {
+        sliding:
+          "6 requests per rolling 12 seconds. Each request frees its slot after 12 seconds.",
+        bucket:
+          "6 tokens at capacity. Each request costs one token, and one refills every 2 seconds.",
+        fixed:
+          "6 requests per 12-second window. The entire allowance resets at each clock boundary.",
+      };
+      const histories = { sliding: [], bucket: [], fixed: [] };
+      const tabs = [...document.querySelectorAll("[data-kind]")];
+      let kind = "sliding",
+        busy = false;
+      function render() {
+        const rows = histories[kind];
+        tabs.forEach((t) =>
+          t.setAttribute("aria-pressed", String(t.dataset.kind === kind)),
+        );
+        $("desc").textContent = descriptions[kind];
+        $("path").textContent = "/probe/" + kind;
+        $("clear").disabled = busy || !rows.length;
+        $("single").disabled = $("burst").disabled = busy;
+        const bars = Array.from({ length: 20 }, (_, i) => {
+          const el = document.createElement("i");
+          if (rows[i]) el.className = rows[i].type;
+          return el;
+        });
+        $("track").replaceChildren(...bars);
+        $("ok").textContent = rows.filter((r) => r.type === "pass").length;
+        $("denied").textContent = rows.filter((r) => r.type === "block").length;
+        const last = rows.at(-1);
+        $("status").textContent = !last
+          ? "Ready for traffic"
+          : last.type === "error"
+            ? "Request failed · " + last.code
+            : last.retry
+              ? "Last retry delay · " + last.retry + "s"
+              : "Last remaining · " + last.left;
+        const body = $("log");
+        body.replaceChildren();
+        if (!rows.length) {
+          const cell = body.insertRow().insertCell();
+          cell.colSpan = 5;
+          cell.id = "empty";
+          cell.textContent = "Send a burst to see which requests get through.";
+        }
+        for (const r of [...rows].reverse()) {
+          const tr = body.insertRow();
+          for (const val of [
+            r.time,
+            r.code,
+            r.left,
+            r.retry ? r.retry + "s" : "—",
+            r.ms + " ms",
+          ])
+            tr.insertCell().textContent = val;
+          tr.cells[1].className = r.type;
+        }
+      }
+      async function send(n) {
+        if (busy) return;
+        const target = kind;
+        busy = true;
+        render();
+        try {
+          for (let i = 0; i < n; i++) {
+            const start = performance.now();
+            const entry = {
+              type: "error",
+              code: "Offline",
+              left: "—",
+              time: new Date().toTimeString().slice(0, 8),
+            };
+            try {
+              const res = await fetch("/probe/" + target, {
+                method: "POST",
+                cache: "no-store",
+                signal: AbortSignal.timeout(5000),
+              });
+              entry.code = res.status;
+              entry.type = res.ok
+                ? "pass"
+                : [420, 429].includes(res.status)
+                  ? "block"
+                  : "error";
+              entry.left = res.headers.get("RateLimit-Remaining") || "—";
+              entry.retry = res.headers.get("Retry-After");
+            } catch {}
+            entry.ms = Math.round(performance.now() - start);
+            histories[target].push(entry);
+            if (histories[target].length > 20) histories[target].shift();
+            render();
+            if (entry.type === "error") break;
+            if (i < n - 1)
+              await new Promise((resolve) => setTimeout(resolve, 65));
+          }
+        } finally {
+          busy = false;
+          render();
+        }
+      }
+      tabs.forEach(
+        (t) =>
+          (t.onclick = () => {
+            kind = t.dataset.kind;
+            render();
+          }),
+      );
+      $("clear").onclick = () => {
+        histories[kind] = [];
+        render();
+      };
+      $("single").onclick = () => send(1);
+      $("burst").onclick = () => send(10);
+      render();
+    </script>
+  </body>
+</html>

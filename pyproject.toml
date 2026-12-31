@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "api-rate-limiter"
+version = "0.1.0"
+description = "Composable rate limits for FastAPI, with atomic in-process and Redis stores"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115,<1"]
+
+[project.optional-dependencies]
+redis = ["redis>=5.2,<9"]
+demo = ["uvicorn>=0.30,<1"]
+test = ["httpx>=0.27,<1", "pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.setuptools]
+packages = ["api_rate_limiter"]
+
+[tool.setuptools.package-data]
+api_rate_limiter = ["*.lua"]
+
+[tool.ruff]
+line-length = 96
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
